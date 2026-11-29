@@ -483,7 +483,7 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
 <style scoped>
 .dashboard {
   min-height: 100vh;
-  background: #0b1020;
+  background: #111113;
   color: #e6eaf2;
   font-family:
     Inter,
@@ -503,7 +503,7 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
   flex-direction: column;
   width: 238px;
   padding: 24px 16px;
-  background: #101729;
+  background: #1b1a20;
   border-right: 1px solid #222c40;
 }
 
@@ -520,7 +520,7 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
   height: 38px;
   border-radius: 11px;
   background: #173c39;
-  color: #55e0b2;
+  color: #ff607d;
   font-weight: 800;
   font-size: 20px;
 }
@@ -572,7 +572,7 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
 }
 .nav-link:hover,
 .nav-link.active {
-  background: #1c2940;
+  background: #2b1748;
   color: #e8eef8;
 }
 .nav-link.active span {
@@ -678,7 +678,7 @@ h1 {
 .panel {
   border: 1px solid #222c40;
   border-radius: 11px;
-  background: #111a2b;
+  background: #19191f;
 }
 .metric-card {
   position: relative;
