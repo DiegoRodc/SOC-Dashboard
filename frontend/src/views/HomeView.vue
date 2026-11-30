@@ -201,6 +201,24 @@ const openEventCount = computed(() => {
 
 const totalEvents = computed(() => stats.value?.total_events ?? events.value.length)
 const onlineHostCount = computed(() => hosts.value.filter((host) => host.status === 'online').length)
+
+const severityBreakdown = computed(() => {
+  const counts = stats.value?.severity_counts ?? {}
+  const levels = ['critical', 'high', 'medium', 'low']
+  const total = levels.reduce((sum, level) => sum + Number(counts[level] ?? 0), 0)
+
+  return levels.map((level) => {
+    const count = Number(counts[level] ?? 0)
+
+    return {
+      key: level,
+      label: displayLabel(level),
+      count,
+      percent: total ? Math.round((count / total) * 100) : 0,
+    }
+  })
+})
+
 </script>
 
 <template>
@@ -221,6 +239,25 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
         <a class="nav-link" href="#hosts"><span>◉</span> Hosts</a>
       </nav>
 
+      <div class="reactor-display" aria-hidden="true">
+  <svg viewBox="0 0 180 180">
+    <circle class="reactor-ring reactor-ring-outer" cx="90" cy="90" r="72" />
+    <circle class="reactor-ring reactor-ring-middle" cx="90" cy="90" r="56" />
+    <circle class="reactor-ring reactor-ring-inner" cx="90" cy="90" r="39" />
+
+    <line class="reactor-spoke" x1="90" y1="24" x2="90" y2="60" />
+    <line class="reactor-spoke" x1="156" y1="90" x2="120" y2="90" />
+    <line class="reactor-spoke" x1="90" y1="156" x2="90" y2="120" />
+    <line class="reactor-spoke" x1="24" y1="90" x2="60" y2="90" />
+
+    <polygon class="reactor-core" points="90,68 110,90 90,112 70,90" />
+    <circle class="reactor-center" cx="90" cy="90" r="7" />
+    <circle class="reactor-node" cx="90" cy="24" r="4" />
+    <circle class="reactor-node" cx="156" cy="90" r="4" />
+  </svg>
+  <span>LAB NETWORK</span>
+</div>
+
       <div class="sidebar-bottom">
         <span class="status-dot"></span>
         <div><strong>Lab status</strong><small>{{ apiConnected ? 'Live SOC telemetry' : 'API not connected' }}</small></div>
@@ -229,17 +266,81 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
 
     <div class="main-area">
       <header class="topbar">
-        <span>Security Operations <span class="muted">/ Dashboard</span></span>
-        <span class="demo-label"><i></i> {{ apiConnected ? 'API CONNECTED' : 'DEMO DATA' }}</span>
-      </header>
+  <span>Security Operations <span class="muted">/ Dashboard</span></span>
+
+  <div class="topbar-actions">
+    <button class="refresh-button" type="button" @click="refreshDashboard">
+      <span aria-hidden="true">⟳</span>
+      Refresh
+    </button>
+
+    <span class="demo-label">
+      <i></i>
+      {{ apiConnected ? 'API CONNECTED' : 'DEMO DATA' }}
+    </span>
+  </div>
+</header>
 
       <main id="overview" class="content">
+        <div class="globe-backdrop" aria-hidden="true">
+  <svg viewBox="0 0 600 600" role="presentation">
+    <defs>
+      <radialGradient id="globeFill" cx="35%" cy="30%">
+        <stop offset="0%" stop-color="#8e42bd" stop-opacity=".5" />
+        <stop offset="75%" stop-color="#241333" stop-opacity=".7" />
+        <stop offset="100%" stop-color="#100a18" stop-opacity=".2" />
+      </radialGradient>
+      <pattern id="globeDots" width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.3" fill="#d7a0ff" />
+      </pattern>
+      <clipPath id="globeClip">
+        <circle cx="300" cy="300" r="218" />
+      </clipPath>
+    </defs>
+
+    <circle cx="300" cy="300" r="218" fill="url(#globeFill)" stroke="#b765ff" stroke-opacity=".7" stroke-width="2" />
+
+    <g clip-path="url(#globeClip)" fill="none">
+      <ellipse cx="300" cy="300" rx="218" ry="78" stroke="#bd75ff" stroke-opacity=".45" />
+      <ellipse cx="300" cy="300" rx="218" ry="145" stroke="#bd75ff" stroke-opacity=".3" />
+      <ellipse cx="300" cy="300" rx="92" ry="218" stroke="#bd75ff" stroke-opacity=".38" />
+      <ellipse cx="300" cy="300" rx="160" ry="218" stroke="#bd75ff" stroke-opacity=".25" />
+
+      <g fill="url(#globeDots)" stroke="#d7a0ff" stroke-opacity=".35">
+        <path d="M145 170 183 140 224 150 246 180 232 207 250 225 225 251 201 239 190 216 165 211 151 192Z" />
+        <path d="M230 270 260 281 276 310 264 341 269 365 250 410 236 386 239 359 220 333 216 305Z" />
+        <path d="M315 179 350 163 384 175 402 198 379 212 351 204 336 222 315 207Z" />
+        <path d="M345 221 378 220 397 247 386 278 371 311 351 286 337 255Z" />
+        <path d="M394 185 438 170 468 193 458 220 431 230 407 214Z" />
+      </g>
+
+      <g stroke="#f5bf59" stroke-opacity=".75" stroke-width="1.5">
+        <path d="M166 225 225 250 300 185 352 220 420 245" />
+        <path d="M225 250 264 330 351 286 420 245" />
+        <path d="M300 185 310 300 264 330" />
+      </g>
+      <g fill="#ffd477">
+        <circle cx="166" cy="225" r="4" />
+        <circle cx="225" cy="250" r="4" />
+        <circle cx="300" cy="185" r="4" />
+        <circle cx="352" cy="220" r="4" />
+        <circle cx="420" cy="245" r="4" />
+        <circle cx="264" cy="330" r="4" />
+        <circle cx="351" cy="286" r="4" />
+      </g>
+    </g>
+
+    <circle cx="300" cy="300" r="236" fill="none" stroke="#ffc857" stroke-opacity=".6" stroke-dasharray="3 12" />
+  </svg>
+</div>
+
         <section class="page-heading">
           <div>
             <p class="eyebrow">MONITORING</p>
             <h1>Security overview</h1>
             <p class="subheading">Live host heartbeats and security events from the lab.</p>
           </div>
+          
           <span class="time-range">Last 24 hours</span>
         </section>
 
@@ -272,6 +373,54 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
             <small>{{ stats ? 'All stored events' : 'Sample count' }}</small>
           </article>
         </section>
+
+        <section class="insights-grid">
+  <section class="panel severity-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Alerts by severity</h2>
+        <p>Counts from the SOC API</p>
+      </div>
+    </div>
+
+    <div class="severity-breakdown">
+      <div
+        v-for="item in severityBreakdown"
+        :key="item.key"
+        class="severity-summary-row"
+      >
+        <span class="severity-summary-label">{{ item.label }}</span>
+        <div class="severity-summary-track">
+          <span
+            class="severity-summary-fill"
+            :class="`fill-${item.key}`"
+            :style="{ width: `${item.percent}%` }"
+          ></span>
+        </div>
+        <strong>{{ item.count }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section id="hosts" class="panel hosts-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Monitored hosts</h2>
+              <p>Live status from recent agent data</p>
+            </div>
+          </div>
+          <div class="host-list">
+            <article v-for="host in hosts" :key="host.name" class="host-card">
+              <div class="host-symbol">⌘</div>
+              <div class="host-info">
+                <strong>{{ host.name }}</strong>
+                <span>{{ host.role }} · {{ host.address }} · Last seen {{ host.last_seen ? formatTime(host.last_seen) : 'Never' }}</span>
+              </div>
+              <span class="host-status" :class="`status-${host.status}`"><i></i>{{ displayLabel(host.status) }}</span>
+            </article>
+          </div>
+        </section>
+</section>
 
         <section id="events" class="panel">
           <div class="panel-heading">
@@ -381,24 +530,6 @@ const onlineHostCount = computed(() => hosts.value.filter((host) => host.status 
           </div>
         </section>
 
-        <section id="hosts" class="panel hosts-panel">
-          <div class="panel-heading">
-            <div>
-              <h2>Monitored hosts</h2>
-              <p>Live status from recent agent data</p>
-            </div>
-          </div>
-          <div class="host-list">
-            <article v-for="host in hosts" :key="host.name" class="host-card">
-              <div class="host-symbol">⌘</div>
-              <div class="host-info">
-                <strong>{{ host.name }}</strong>
-                <span>{{ host.role }} · {{ host.address }} · Last seen {{ host.last_seen ? formatTime(host.last_seen) : 'Never' }}</span>
-              </div>
-              <span class="host-status" :class="`status-${host.status}`"><i></i>{{ displayLabel(host.status) }}</span>
-            </article>
-          </div>
-        </section>
 
         <p class="disclaimer">
           {{
@@ -1034,4 +1165,421 @@ td {
   outline: 2px solid #4fd1b5;
   outline-offset: 2px;
 }
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.insights-grid .panel {
+  min-width: 0;
+  margin-bottom: 0;
+  border-color: #343044;
+  box-shadow: 0 0 18px #692cff12;
+}
+
+.severity-breakdown {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.severity-summary-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+  color: #dce4ef;
+  font-size: 11px;
+}
+
+.severity-summary-track {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid #30384a;
+  border-radius: 999px;
+  background: #0d1525;
+}
+
+.severity-summary-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.fill-critical {
+  background: #ff5364;
+  color: #ff5364;
+}
+
+.fill-high {
+  background: #ff8a5b;
+  color: #ff8a5b;
+}
+
+.fill-medium {
+  background: #f2c45e;
+  color: #f2c45e;
+}
+
+.fill-low {
+  background: #58d9ad;
+  color: #58d9ad;
+}
+
+.severity-summary-row strong {
+  text-align: right;
+}
+
+.hosts-panel .host-list {
+  grid-template-columns: 1fr;
+}
+
+.hosts-panel .host-card {
+  border-color: #30384a;
+  background: #101722;
+}
+
+@media (max-width: 900px) {
+  .insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #3a4260;
+  border-radius: 7px;
+  background: #121827;
+  color: #9de9ff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.refresh-button:hover {
+  border-color: #54dfff;
+  box-shadow: 0 0 12px #35cfff33;
+}
+
+.dashboard {
+  background: #070b12;
+  color: #dce8f2;
+}
+
+.sidebar {
+  background: #0a111a;
+  border-right-color: #203541;
+}
+
+.brand-mark {
+  background: #102735;
+  color: #5de5ff;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: #112535;
+  color: #f0f7ff;
+}
+
+.nav-link.active span,
+.metric-icon.blue {
+  color: #5de5ff;
+}
+
+.topbar {
+  border-bottom-color: #203541;
+}
+
+.demo-label {
+  border-color: #225364;
+  color: #75e8ff;
+}
+
+.metric-card,
+.panel {
+  border-color: #1d3d50;
+  background: linear-gradient(145deg, #101c2a, #0b111a);
+}
+
+.panel-heading {
+  border-bottom-color: #1d3d50;
+}
+
+.filters input,
+.filters select {
+  border-color: #294557;
+  background: #0b1520;
+}
+
+.time-range {
+  border-color: #294557;
+  background: #0d1722;
+}
+
+.details-button:hover,
+.refresh-button:hover {
+  border-color: #54dfff;
+  color: #9de9ff;
+  box-shadow: 0 0 12px #35cfff33;
+}
+
+.page-heading {
+  position: relative;
+  min-height: 150px;
+  align-items: center;
+}
+
+.page-heading > div,
+.page-heading > .time-range {
+  position: relative;
+  z-index: 1;
+}
+
+.reactor-display {
+  position: absolute;
+  top: 50%;
+  right: 145px;
+  width: 140px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.reactor-display svg {
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px #42dfff55);
+}
+
+.reactor-ring {
+  fill: none;
+  stroke-width: 1.5;
+  transform-origin: center;
+}
+
+.reactor-ring-outer {
+  stroke: #54dfff;
+  stroke-dasharray: 4 7;
+  animation: reactor-spin 32s linear infinite;
+}
+
+.reactor-ring-middle {
+  stroke: #8b6bff;
+  stroke-dasharray: 2 6;
+  animation: reactor-spin 24s linear reverse infinite;
+}
+
+.reactor-ring-inner {
+  stroke: #f2b85e;
+  opacity: 0.85;
+}
+
+.reactor-spoke {
+  stroke: #398ba6;
+  stroke-width: 1;
+}
+
+.reactor-core {
+  fill: #102735;
+  stroke: #54dfff;
+  stroke-width: 2;
+}
+
+.reactor-center {
+  fill: #ff685f;
+  filter: drop-shadow(0 0 6px #ff685f);
+}
+
+.reactor-node {
+  fill: #f2b85e;
+  filter: drop-shadow(0 0 5px #f2b85e);
+}
+
+.reactor-display span {
+  color: #9de9ff;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+@keyframes reactor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .reactor-display {
+    right: 120px;
+    width: 112px;
+  }
+}
+
+@media (max-width: 650px) {
+  .page-heading {
+    min-height: auto;
+  }
+
+  .reactor-display {
+    position: relative;
+    top: auto;
+    right: auto;
+    align-self: center;
+    width: 104px;
+    margin: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reactor-ring-outer,
+  .reactor-ring-middle {
+    animation: none;
+  }
+}
+
+/* Wakanda-inspired vibranium palette */
+.dashboard {
+  background: #0a0712;
+  color: #f3edff;
+}
+
+.sidebar {
+  background: #100a1a;
+  border-color: #352143;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: #241337;
+  color: #fff;
+}
+
+.nav-link.active span,
+.brand-mark {
+  color: #d18aff;
+}
+
+.brand-mark {
+  background: #28133c;
+}
+
+.topbar,
+.sidebar-bottom {
+  border-color: #352143;
+}
+
+.metric-card,
+.panel {
+  border-color: #38244e;
+  background: linear-gradient(145deg, #171022, #100c19);
+  box-shadow: 0 0 22px rgb(151 64 255 / 7%);
+}
+
+.metric-icon.blue {
+  background: #28133c;
+  color: #d18aff;
+}
+
+.demo-label {
+  border-color: #593475;
+  color: #d9a4ff;
+}
+
+/* Give the reactor a violet glow */
+.reactor-display {
+  filter: drop-shadow(0 0 16px rgb(168 85 247 / 45%));
+}
+
+/* Vibranium and gold glow borders */
+.metric-card,
+.panel {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(145deg, #1b1027, #100b19) padding-box,
+    linear-gradient(135deg, #ffcf70, #b24cff 48%, #f9c45b) border-box;
+  box-shadow:
+    0 0 10px rgb(255 190 70 / 22%),
+    0 0 24px rgb(173 72 255 / 12%);
+}
+
+.nav-link.active {
+  border: 1px solid #ffcf70;
+  box-shadow: 0 0 14px rgb(255 190 70 / 20%);
+}
+
+.details-button,
+.time-range,
+.filters input,
+.filters select {
+  border-color: #a56b35;
+}
+
+.details-button:hover {
+  border-color: #ffcf70;
+  color: #ffe0a0;
+  box-shadow: 0 0 12px rgb(255 190 70 / 30%);
+}
+
+.globe-backdrop {
+  position: absolute;
+  z-index: 0;
+  top: -110px;
+  right: 12%;
+  width: min(52vw, 610px);
+  opacity: 0.4;
+  pointer-events: none;
+  filter: drop-shadow(0 0 30px rgb(174 76 255 / 45%));
+}
+
+.globe-backdrop svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Keep the dashboard content in front of the globe */
+.content > :not(.globe-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 650px) {
+  .globe-backdrop {
+    top: -40px;
+    right: -20%;
+    width: 95vw;
+    opacity: 0.24;
+  }
+}
+
+.sidebar .reactor-display {
+  position: static;
+  inset: auto;
+  width: 115px;
+  margin: auto auto 12px;
+  transform: none;
+}
+
+.sidebar .reactor-display svg {
+  width: 100%;
+  height: auto;
+}
+
 </style>
