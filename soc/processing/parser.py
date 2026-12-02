@@ -9,6 +9,13 @@ NGINX_PATTERN = re.compile(
     r'(?P<status>\d{3}) (?P<size>\S+)'
 )
 
+UVICORN_LOGIN_FAILURE_PATTERN = re.compile(
+    r'(?P<ip>(?:\d{1,3}\.){3}\d{1,3}|\[[0-9a-fA-F:]+\]):\d+\s+-\s+'
+    r'"POST\s+/api/users/login/?(?:\?\S*)?\s+HTTP/[^\"]+"\s+'
+    r'(?P<status>401|403)\b',
+    re.IGNORECASE,
+)
+
 
 def parse_log(record):
 
@@ -55,6 +62,28 @@ def parse_log(record):
             "http_status": int(match.group("status")),
             "message": record,
             "source_type": "nginx"
+        }
+
+    # TechStore login failures appear in Uvicorn's access log with the
+    # client address and HTTP status, while the app's own failure message
+    # currently has no source_ip. Use this access record for correlation.
+    match = UVICORN_LOGIN_FAILURE_PATTERN.search(record)
+
+    if match:
+        source_ip = match.group("ip").strip("[]")
+        status = int(match.group("status"))
+        return {
+            "event_type": "authentication_failure",
+            "source_ip": source_ip,
+            "method": "POST",
+            "path": "/api/users/login",
+            "http_status": status,
+            "description": (
+                f"Failed login request from {source_ip}: "
+                f"POST /api/users/login (HTTP {status})"
+            ),
+            "message": record,
+            "source_type": "techstore_api",
         }
 
     # PostgreSQL authentication failure
