@@ -153,13 +153,15 @@ const filteredEvents = computed(() => {
 })
 
 const highSeverityCount = computed(() => {
-  const counts = stats.value?.severity_counts
+  return alerts.value.filter((alert) => {
+    const status = String(alert.status ?? '').trim().toLowerCase()
+    const severity = String(alert.severity ?? '').trim().toLowerCase()
 
-  if (!counts) {
-    return events.value.filter((event) => ['High', 'Critical'].includes(event.severity)).length
-  }
-
-  return (counts.critical ?? 0) + (counts.high ?? 0)
+    return (
+      !['resolved', 'closed'].includes(status) &&
+      ['high', 'critical'].includes(severity)
+    )
+  }).length
 })
 
 const openEventCount = computed(() => {
@@ -172,12 +174,17 @@ const totalEvents = computed(() => stats.value?.total_events ?? events.value.len
 const onlineHostCount = computed(() => hosts.value.filter((host) => host.status === 'online').length)
 
 const severityBreakdown = computed(() => {
-  const counts = stats.value?.severity_counts ?? {}
   const levels = ['critical', 'high', 'medium', 'low']
-  const total = levels.reduce((sum, level) => sum + Number(counts[level] ?? 0), 0)
+  const unresolvedAlerts = alerts.value.filter((alert) => {
+    const status = String(alert.status ?? '').trim().toLowerCase()
+    return !['resolved', 'closed'].includes(status)
+  })
+  const total = unresolvedAlerts.length
 
   return levels.map((level) => {
-    const count = Number(counts[level] ?? 0)
+    const count = unresolvedAlerts.filter(
+      (alert) => String(alert.severity ?? '').trim().toLowerCase() === level,
+    ).length
 
     return {
       key: level,
