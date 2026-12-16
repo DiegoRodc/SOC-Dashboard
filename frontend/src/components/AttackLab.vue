@@ -271,8 +271,9 @@ onUnmounted(() => {
               </span>
             </div>
             <p v-if="t.suspicious?.decodedOnly" class="gap-note">
-              Caught only after URL-decoding. Browsers encode payloads (e.g. <code>%27+OR+1%3D1</code>), and the
-              original normalizer checks the raw path, so it would have missed this request.
+              Caught only after URL-decoding. Browsers encode payloads (e.g. <code>%27+OR+1%3D1</code>). The
+              original normalizer checked only the raw path and missed requests like this; this demo
+              found the gap and the backend now decodes before matching.
             </p>
             <div class="step">
               <span class="step-name">Detection</span>

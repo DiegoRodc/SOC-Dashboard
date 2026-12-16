@@ -70,7 +70,7 @@ The real lab runs on four VMs inside a private Tailscale network and includes an
 - Alerts appear on the dashboard immediately and can be triaged (new → investigating → resolved/closed). Closing an alert re-arms its rule.
 - Every visitor gets a private lab. Nothing is sent to a server, and nothing in it is actually vulnerable.
 
-The demo surfaced a detection gap: browsers URL-encode attack payloads (`' OR 1=1` arrives as `%27+OR+1%3D1`), but the Python normalizer matches suspicious patterns against the raw path, so WEB-001 misses them. The demo engine also checks the URL-decoded path and flags requests that only the fix would catch.
+**The demo found a detection gap.** Browsers URL-encode attack payloads (`' OR 1=1` arrives in the Nginx log as `%27+OR+1%3D1`), but the normalizer matched suspicious patterns only against the raw path, so WEB-001 missed every browser-sent SQL injection, XSS and path-traversal attempt. `is_suspicious()` in `soc/processing/normalizer.py` now also checks the URL-decoded text (two rounds, for double encoding), with tests in `soc/processing/test_normalizer.py`. The demo's pipeline trace marks requests that only the decoding catches.
 
 | Path | Purpose |
 |---|---|

@@ -1,6 +1,8 @@
 import uuid
 import re
 
+from urllib.parse import unquote_plus
+
 from datetime import datetime, timezone
 
 from .parser import parse_log
@@ -14,6 +16,29 @@ SUSPICIOUS_PATTERNS = [
     r"or\s+1=1",
     r"wp-admin",
 ]
+
+
+def is_suspicious(text):
+    """Check text against SUSPICIOUS_PATTERNS, raw and URL-decoded.
+
+    Browsers and HTTP clients URL-encode request parameters, so an attack
+    such as ' OR 1=1 reaches the Nginx access log as %27+OR+1%3D1 and never
+    matches the raw patterns. Decoding (including + as a space) closes that
+    gap. Decoding twice also catches double-encoded payloads (%252e%252e%252f).
+    """
+    text = str(text)
+    candidates = [text]
+    for _ in range(2):
+        decoded = unquote_plus(candidates[-1])
+        if decoded == candidates[-1]:
+            break
+        candidates.append(decoded)
+
+    return any(
+        re.search(pattern, candidate, re.IGNORECASE)
+        for candidate in candidates
+        for pattern in SUSPICIOUS_PATTERNS
+    )
 
 
 
@@ -83,20 +108,14 @@ def normalize_event(record, default_source=None):
 
         path = str(data["path"])
 
-        if any(
-            re.search(pattern, path, re.IGNORECASE)
-            for pattern in SUSPICIOUS_PATTERNS
-        ):
+        if is_suspicious(path):
 
             event_type = "suspicious_web_request"
 
     # Also inspect raw messages for suspicious patterns
     if not event_type or event_type == "unknown":
 
-        if any(
-            re.search(pattern, message, re.IGNORECASE)
-            for pattern in SUSPICIOUS_PATTERNS
-        ):
+        if is_suspicious(message):
 
             event_type = "suspicious_web_request"
 

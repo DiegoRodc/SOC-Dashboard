@@ -4,9 +4,8 @@
 //   normalizeEvent() <- soc/processing/normalizer.py
 //   detectEvent()    <- soc/detection/engine.py
 //
-// The logic, regexes, thresholds and time windows match the Python code.
-// One deliberate difference is marked "DEMO FIX": URL-encoded request paths
-// are also decoded before the suspicious-pattern check (see matchSuspicious).
+// The logic, regexes, thresholds and time windows match the Python code,
+// including is_suspicious(), which also checks URL-decoded text.
 
 // ---------------------------------------------------------------- parser.py
 
@@ -106,19 +105,20 @@ function urlDecode(text) {
   }
 }
 
-// Returns { pattern, decodedOnly } when a suspicious pattern matches, else null.
-// DEMO FIX: the Python normalizer only checks the raw path, so payloads sent
-// URL-encoded by a browser (e.g. %27+OR+1%3D1) are missed. Here the decoded
-// path is checked too, and decodedOnly records when only the fix caught it.
+// Port of is_suspicious(): checks the raw text, then up to two rounds of
+// URL-decoding (browsers send ' OR 1=1 as %27+OR+1%3D1). Returns
+// { pattern, decodedOnly } on a match, else null. decodedOnly marks requests
+// the original raw-only check missed.
 export function matchSuspicious(text) {
-  const raw = String(text)
-  for (const pattern of SUSPICIOUS_PATTERNS) {
-    if (pattern.test(raw)) return { pattern: pattern.source, decodedOnly: false }
+  const candidates = [String(text)]
+  for (let i = 0; i < 2; i++) {
+    const decoded = urlDecode(candidates.at(-1))
+    if (decoded === candidates.at(-1)) break
+    candidates.push(decoded)
   }
-  const decoded = urlDecode(raw)
-  if (decoded !== raw) {
+  for (const [index, candidate] of candidates.entries()) {
     for (const pattern of SUSPICIOUS_PATTERNS) {
-      if (pattern.test(decoded)) return { pattern: pattern.source, decodedOnly: true }
+      if (pattern.test(candidate)) return { pattern: pattern.source, decodedOnly: index > 0 }
     }
   }
   return null
