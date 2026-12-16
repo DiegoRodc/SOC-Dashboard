@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { getEvents, getStats, getAlerts, getHosts, getAlert, updateAlertStatus } from '@/services/api'
+import { getEvents, getStats, getAlerts, getHosts, getAlert, updateAlertStatus, isDemo } from '@/services/api'
+import AttackLab from '@/components/AttackLab.vue'
+import { onLabChange, startLab } from '@/demo/labStore'
 
 const search = ref('')
 const severityFilter = ref('All')
@@ -127,7 +129,19 @@ async function refreshDashboard() {
   }
 }
 
+// Demo build: refresh as soon as the in-browser lab records something
+let stopLabListener
+let labRefreshTimer
+
 onMounted(() => {
+  if (isDemo) {
+    startLab()
+    stopLabListener = onLabChange(() => {
+      window.clearTimeout(labRefreshTimer)
+      labRefreshTimer = window.setTimeout(() => void refreshDashboard(), 60)
+    })
+  }
+
   void refreshDashboard()
   dashboardRefreshTimer = window.setInterval(() => {
     void refreshDashboard()
@@ -136,6 +150,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.clearInterval(dashboardRefreshTimer)
+  window.clearTimeout(labRefreshTimer)
+  stopLabListener?.()
 })
 
 const filteredEvents = computed(() => {
@@ -211,6 +227,7 @@ const severityBreakdown = computed(() => {
       <p class="nav-label">WORKSPACE</p>
       <nav>
         <a class="nav-link active" href="#overview"><span>◫</span> Overview</a>
+        <a v-if="isDemo" class="nav-link" href="#attack-lab"><span>⚔</span> Attack lab</a>
         <a class="nav-link" href="#events"><span>▤</span> Events &amp; alerts</a>
         <a class="nav-link" href="#hosts"><span>◉</span> Hosts</a>
       </nav>
@@ -236,7 +253,7 @@ const severityBreakdown = computed(() => {
 
       <div class="sidebar-bottom">
         <span class="status-dot"></span>
-        <div><strong>Lab status</strong><small>{{ apiConnected ? 'Live SOC telemetry' : 'API not connected' }}</small></div>
+        <div><strong>Lab status</strong><small>{{ isDemo ? 'Simulated in your browser' : apiConnected ? 'Live SOC telemetry' : 'API not connected' }}</small></div>
       </div>
     </aside>
 
@@ -245,6 +262,13 @@ const severityBreakdown = computed(() => {
   <span>Security Operations <span class="muted">/ Dashboard</span></span>
 
   <div class="topbar-actions">
+    <a
+      v-if="isDemo"
+      class="refresh-button source-link"
+      href="https://github.com/DiegoRodc/SOC-Dashboard"
+      target="_blank"
+      rel="noopener noreferrer"
+    >Source code ↗</a>
     <button class="refresh-button" type="button" @click="refreshDashboard">
       <span aria-hidden="true">⟳</span>
       Refresh
@@ -252,7 +276,7 @@ const severityBreakdown = computed(() => {
 
     <span class="demo-label">
       <i></i>
-      {{ apiConnected ? 'API CONNECTED' : 'DEMO DATA' }}
+      {{ isDemo ? 'INTERACTIVE DEMO' : apiConnected ? 'API CONNECTED' : 'DEMO DATA' }}
     </span>
   </div>
 </header>
@@ -314,7 +338,13 @@ const severityBreakdown = computed(() => {
           <div>
             <p class="eyebrow">MONITORING</p>
             <h1>Security overview</h1>
-            <p class="subheading">Live host heartbeats and security events from the lab.</p>
+            <p class="subheading">
+              {{
+                isDemo
+                  ? 'A simulation of the four-VM TechStore lab, running the same detection rules in your browser.'
+                  : 'Live host heartbeats and security events from the lab.'
+              }}
+            </p>
           </div>
           
         </section>
@@ -348,6 +378,8 @@ const severityBreakdown = computed(() => {
             <small>{{ stats ? 'All stored events' : 'Sample count' }}</small>
           </article>
         </section>
+
+        <AttackLab v-if="isDemo" @view-alert="openAlertDetails" />
 
         <section class="insights-grid">
   <section class="panel severity-panel">
@@ -508,7 +540,9 @@ const severityBreakdown = computed(() => {
 
         <p class="disclaimer">
           {{
-            apiConnected
+            isDemo
+              ? 'Interactive demo: events, alerts and hosts are simulated in your browser and reset when you reload. Nothing is sent to a server.'
+              : apiConnected
               ? 'Events and recent host status are loaded from SOC-Core.'
               : 'Showing sample events because the SOC API could not be reached.'
           }}
@@ -1557,4 +1591,7 @@ td {
   height: auto;
 }
 
+.source-link {
+  text-decoration: none;
+}
 </style>

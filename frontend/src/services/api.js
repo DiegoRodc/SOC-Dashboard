@@ -1,4 +1,12 @@
+import { handleRequest } from '@/demo/labStore'
+
+// Public demo build (npm run build:demo): API calls are answered by the
+// in-browser lab instead of the SOC backend.
+export const isDemo = import.meta.env.VITE_DEMO === 'true'
+
 async function request(path, options = {}) {
+  if (isDemo) return handleRequest(path, options)
+
   const response = await fetch(`/api${path}`, {
     ...options,
     headers: {

@@ -1,0 +1,11 @@
+// Cloudflare Workers config for the public interactive demo.
+// Root directory: frontend   Build command: npm run build:demo   (outputs ./dist)
+// The demo build simulates the SOC API in the browser; no backend is deployed.
+{
+  "name": "soc-dashboard-demo",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

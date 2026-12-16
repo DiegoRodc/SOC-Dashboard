@@ -6,6 +6,8 @@ The lab simulates a fictional online store, **TechStore**. Attacks run in a cont
 
 > Built as a team project. See [My contributions](#my-contributions) and [Team](#team).
 
+**▶ Live interactive demo: [soc.diego-orozco.com](https://soc.diego-orozco.com)**: attack a simulated TechStore and watch the detection rules fire in real time.
+
 ---
 
 ## Architecture
@@ -57,6 +59,26 @@ All VMs talk to each other only over a private **Tailscale** network.
 | **DB-001** | Database auth failures | ≥ 3 failed DB logins from one source IP in 5 min | High |
 
 ---
+
+## Interactive demo
+
+The real lab runs on four VMs inside a private Tailscale network and includes an intentionally vulnerable app, so it is never exposed to the internet. The public demo at **[soc.diego-orozco.com](https://soc.diego-orozco.com)** instead runs the same dashboard with the processing pipeline ported to JavaScript, entirely in the visitor's browser:
+
+- **Attack lab**: brute-force the TechStore login (AUTH-001), send SQL injection, XSS or path-traversal payloads to the product search (WEB-001), or guess PostgreSQL passwords (DB-001).
+- Each request produces a realistic Uvicorn, Nginx or PostgreSQL log line that goes through the **parser → normalizer → detection rules**, using the same regexes, thresholds, 5-minute windows and 10-minute alert dedup as the Python backend.
+- A **pipeline trace** shows how each log was parsed and classified and why a rule fired, stayed below threshold, or was suppressed.
+- Alerts appear on the dashboard immediately and can be triaged (new → investigating → resolved/closed). Closing an alert re-arms its rule.
+- Every visitor gets a private lab. Nothing is sent to a server, and nothing in it is actually vulnerable.
+
+The demo surfaced a detection gap: browsers URL-encode attack payloads (`' OR 1=1` arrives as `%27+OR+1%3D1`), but the Python normalizer matches suspicious patterns against the raw path, so WEB-001 misses them. The demo engine also checks the URL-decoded path and flags requests that only the fix would catch.
+
+| Path | Purpose |
+|---|---|
+| `frontend/src/demo/socEngine.js` | JavaScript port of `parser.py`, `normalizer.py` and `engine.py` |
+| `frontend/src/demo/labStore.js` | In-browser stand-in for the FastAPI endpoints, seed data and simulated traffic |
+| `frontend/src/components/AttackLab.vue` | Attack lab and pipeline trace |
+
+Run it locally with `cd frontend && npm install && npm run dev:demo`. It is built with `npm run build:demo` and hosted on Cloudflare Workers (`frontend/wrangler.jsonc`).
 
 ## Tech stack
 

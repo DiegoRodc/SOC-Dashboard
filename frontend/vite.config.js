@@ -14,12 +14,15 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      proxy: {
-        '/api': {
-          target: env.VITE_API_TARGET,
-          changeOrigin: true,
-        },
-      },
+      // The demo build has no backend; it simulates the API in the browser
+      proxy: env.VITE_API_TARGET
+        ? {
+            '/api': {
+              target: env.VITE_API_TARGET,
+              changeOrigin: true,
+            },
+          }
+        : undefined,
     },
   }
 })
